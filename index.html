@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radio RPi</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f4f4f5; color: #18181b; max-width: 540px; margin: 0 auto; padding: 1.5rem 1rem; }
+    h1 { font-size: 1.2rem; font-weight: 600; margin-bottom: 1.5rem; }
+
+    /* Karta "teraz gra" */
+    .now-playing { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: .08em; color: #71717a; margin-bottom: 4px; }
+    .station-name { font-size: 1.15rem; font-weight: 600; }
+    .station-genre { font-size: 0.85rem; color: #71717a; margin-top: 2px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 6px; animation: blink 1.2s ease-in-out infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .dot.off { background: #f87171; animation: none; }
+    .controls { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; }
+    button { cursor: pointer; border: 1px solid #d4d4d8; border-radius: 7px; background: #fff; padding: 7px 16px; font-size: 0.85rem; transition: background .1s; }
+    button:hover { background: #f4f4f5; }
+    button.primary { background: #18181b; color: #fff; border-color: #18181b; }
+    button.primary:hover { background: #3f3f46; }
+    .volume-info { margin-top: .75rem; font-size: 0.82rem; color: #71717a; }
+
+    /* Lista stacji */
+    .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: .08em; color: #71717a; margin: 1.25rem 0 .5rem; }
+    .station-list { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; overflow: hidden; }
+    .station-item { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f4f4f5; cursor: pointer; }
+    .station-item:last-child { border-bottom: none; }
+    .station-item:hover { background: #fafafa; }
+    .station-item.active { background: #f0fdf4; }
+    .s-num { font-size: 0.78rem; color: #a1a1aa; width: 18px; text-align: center; flex-shrink: 0; }
+    .s-name { font-size: 0.9rem; font-weight: 500; flex: 1; }
+    .s-genre { font-size: 0.78rem; color: #71717a; }
+    .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; background: #dcfce7; color: #15803d; flex-shrink: 0; }
+    .btn-remove { border: none; background: none; color: #f87171; font-size: 1rem; cursor: pointer; padding: 0 4px; }
+
+    /* Dodaj stację */
+    .add-form { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 1.1rem; margin-top: .5rem; }
+    .add-form .form-title { font-size: 0.9rem; font-weight: 500; margin-bottom: .75rem; }
+    .add-form input { width: 100%; border: 1px solid #d4d4d8; border-radius: 6px; padding: 7px 10px; font-size: 0.85rem; margin-bottom: 6px; outline: none; }
+    .add-form input:focus { border-color: #a1a1aa; }
+    .add-form button { margin-top: 2px; }
+    .msg { font-size: 0.8rem; margin-top: 6px; min-height: 1.2em; }
+    .msg.ok  { color: #16a34a; }
+    .msg.err { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>Radio RPi</h1>
+
+  <div class="now-playing">
+    <div class="label">Teraz gra</div>
+    <div class="station-name"><span class="dot off" id="dot"></span><span id="np-name">–</span></div>
+    <div class="station-genre" id="np-genre"></div>
+    <div class="controls">
+      <button class="primary" id="btn-play" onclick="apiPost('/api/play')">Odtwarzaj</button>
+      <button onclick="apiPost('/api/prev')">&#8592; Poprzednia</button>
+      <button onclick="apiPost('/api/next')">Następna &#8594;</button>
+    </div>
+    <div class="volume-info">Głośność: <span id="vol-val">–</span>% &nbsp;·&nbsp; sterowanie pokrętłem</div>
+  </div>
+
+  <div class="section-title">Stacje</div>
+  <div class="station-list" id="station-list"></div>
+
+  <div class="section-title">Dodaj stację</div>
+  <div class="add-form">
+    <div class="form-title">Nowa stacja</div>
+    <input type="text"  id="new-name"  placeholder="Nazwa (np. RMF FM)">
+    <input type="url"   id="new-url"   placeholder="URL strumienia (http://...)">
+    <input type="text"  id="new-genre" placeholder="Gatunek (opcjonalnie)">
+    <button onclick="addStation()">Dodaj</button>
+    <div class="msg" id="add-msg"></div>
+  </div>
+
+  <script>
+    let status = {};
+    let stations = [];
+
+    async function fetchStatus() {
+      try {
+        const [s, st] = await Promise.all([
+          fetch('/api/status').then(r => r.json()),
+          fetch('/api/stations').then(r => r.json()),
+        ]);
+        status = s;
+        stations = st;
+        updateUI();
+      } catch(e) { /* sieć niedostępna */ }
+    }
+
+    function updateUI() {
+      const playing = status.is_playing;
+      const station = status.current_station;
+
+      document.getElementById('dot').className = 'dot' + (playing ? '' : ' off');
+      document.getElementById('np-name').textContent = station ? station.name : '–';
+      document.getElementById('np-genre').textContent = station ? (station.genre || '') : '';
+      document.getElementById('vol-val').textContent = status.volume ?? '–';
+      document.getElementById('btn-play').textContent = playing ? 'Zatrzymaj' : 'Odtwarzaj';
+
+      const list = document.getElementById('station-list');
+      list.innerHTML = '';
+      stations.forEach((st, i) => {
+        const active = (i === status.current_index);
+        const div = document.createElement('div');
+        div.className = 'station-item' + (active ? ' active' : '');
+        div.innerHTML = `
+          <span class="s-num">${i + 1}</span>
+          <div style="flex:1">
+            <div class="s-name">${esc(st.name)}</div>
+            ${st.genre ? `<div class="s-genre">${esc(st.genre)}</div>` : ''}
+          </div>
+          ${active && status.is_playing ? '<span class="badge">On air</span>' : ''}
+          <button class="btn-remove" title="Usuń" onclick="removeStation(event,${i})">&#x2715;</button>
+        `;
+        div.addEventListener('click', () => apiPost(`/api/select/${i}`));
+        list.appendChild(div);
+      });
+    }
+
+    async function apiPost(url) {
+      await fetch(url, { method: 'POST' });
+      fetchStatus();
+    }
+
+    async function removeStation(e, i) {
+      e.stopPropagation();
+      if (!confirm(`Usunąć stację "${stations[i].name}"?`)) return;
+      await fetch(`/api/stations/${i}`, { method: 'DELETE' });
+      fetchStatus();
+    }
+
+    async function addStation() {
+      const name  = document.getElementById('new-name').value.trim();
+      const url   = document.getElementById('new-url').value.trim();
+      const genre = document.getElementById('new-genre').value.trim();
+      const msg   = document.getElementById('add-msg');
+      if (!name || !url) { setMsg(msg, 'Wypełnij nazwę i URL.', false); return; }
+      const r = await fetch('/api/stations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, url, genre }),
+      });
+      if (r.ok) {
+        setMsg(msg, 'Dodano stację.', true);
+        document.getElementById('new-name').value = '';
+        document.getElementById('new-url').value = '';
+        document.getElementById('new-genre').value = '';
+        fetchStatus();
+      } else {
+        setMsg(msg, 'Błąd – sprawdź dane.', false);
+      }
+    }
+
+    function setMsg(el, text, ok) {
+      el.textContent = text;
+      el.className = 'msg ' + (ok ? 'ok' : 'err');
+      setTimeout(() => { el.textContent = ''; el.className = 'msg'; }, 3000);
+    }
+
+    function esc(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 2000);
+  </script>
+</body>
+</html>

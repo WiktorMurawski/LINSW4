@@ -1,0 +1,27 @@
+[
+  {
+    "name": "RMF FM",
+    "url": "https://rs101-krk.rmfstream.pl/RMFFM48",
+    "genre": "Pop / hity"
+  },
+  {
+    "name": "PR Jedynka",
+    "url": "https://stream85.polskieradio.pl/Program1/MP3/128kbps",
+    "genre": "Publicystyka / kultura"
+  },
+  {
+    "name": "Radio Zet",
+    "url": "https://n-22-19.dcs.redcdn.pl/sc/o2/Eurozet/live/audio.livx?audio=5",
+    "genre": "Pop / hity"
+  },
+  {
+    "name": "Chillhop Radio",
+    "url": "https://streams.fluxfm.de/Chillhop/mp3-128/audio/",
+    "genre": "Lo-fi / chillhop"
+  },
+  {
+    "name": "BBC World Service",
+    "url": "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service",
+    "genre": "Wiadomości / mowa"
+  }
+]
