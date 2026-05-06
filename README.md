@@ -13,14 +13,14 @@ pip3 install flask RPi.GPIO
 
 | Element           | Pin GPIO |
 |-------------------|----------|
-| Enkoder CLK       | 17       |
-| Enkoder DT        | 18       |
-| Enkoder SW        | 27       |
-| Przycisk play/stop| 23       |
-| Przycisk następna | 24       |
-| Przycisk poprzednia| 25      |
-| LED zielona (+)   | 5        |
-| LED czerwona (+)  | 6        |
+| Enkoder CLK       | 5        |
+| Enkoder DT        | 6        |
+| Enkoder SW        | 13       |
+| Przycisk play/stop| 17       |
+| Przycisk next     | 18       |
+| Przycisk prev     | 10       |
+| LED zielony       | 22       |
+| LED czerwony      | 24       |
 
 Piny + enkodera → 3.3V, GND → GND. Przyciski i LEDy → GND przez rezystor ~330Ω.
 

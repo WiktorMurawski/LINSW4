@@ -3,17 +3,17 @@ import time
 
 logger = logging.getLogger(__name__)
 
-# ── Numery pinów GPIO (BCM) – dostosuj do swojego podłączenia ──
-PIN_CLK = 17   # enkoder CLK
-PIN_DT  = 18   # enkoder DT
-PIN_SW  = 27   # enkoder SW (przycisk w pokrętle) – opcjonalnie wyciszenie
+# ── Numery pinów GPIO ──
+PIN_CLK = 5    # enkoder CLK
+PIN_DT  = 6    # enkoder DT
+PIN_SW  = 13   # enkoder SW (przycisk w pokrętle) – opcjonalnie wyciszenie
 
-PIN_BTN_PLAY = 23   # przycisk play/stop
-PIN_BTN_NEXT = 24   # następna stacja
-PIN_BTN_PREV = 25   # poprzednia stacja
+PIN_BTN_PLAY = 17   # przycisk play/stop
+PIN_BTN_NEXT = 18   # następna stacja
+PIN_BTN_PREV = 10   # poprzednia stacja
 
-PIN_LED_GREEN = 5   # odtwarzanie
-PIN_LED_RED   = 6   # zatrzymane
+PIN_LED_GREEN = 22   # odtwarzanie
+PIN_LED_RED   = 24   # zatrzymane
 
 VOLUME_STEP = 3  # % na jeden krok enkodera
 
