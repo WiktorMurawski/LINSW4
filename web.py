@@ -109,4 +109,5 @@ def api_remove_station(index):
 
 
 def run(host="0.0.0.0", port=5000):
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app.run(host=host, port=port, debug=False, use_reloader=False)

@@ -50,7 +50,7 @@ class Player:
         self.state.volume = volume
         try:
             subprocess.run(
-                ["amixer", "set", "Master", f"{volume}%"],
+                ["amixer", "set", "PCM", f"{volume}%"],
                 capture_output=True,
                 check=True,
             )
